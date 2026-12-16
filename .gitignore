@@ -1,0 +1,63 @@
+
+# =========================
+# DATASETS
+# =========================
+
+# Não versionar dados brutos ou processados
+data/raw/*
+data/processed/*
+
+# Preservar diretórios vazios
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# =========================
+# PYTHON
+# =========================
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais
+venv/
+.venv/
+env/
+
+# =========================
+# JUPYTER
+# =========================
+
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# =========================
+# IDE / EDITOR
+# =========================
+
+.vscode/
+.idea/
+
+# =========================
+# SISTEMA OPERACIONAL
+# =========================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# LOGS E TEMPORÁRIOS
+# =========================
+
+*.log
+*.tmp
+*.bak
+
+# =========================
+# CONFIGURAÇÕES LOCAIS
+# =========================
+
+.env
+.env.*
+!.env.example
