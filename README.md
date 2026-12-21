@@ -88,6 +88,68 @@ O projeto também serve como aplicação prática de conceitos de Análise Explo
 
 Essa hipótese ainda não foi comprovada. A investigação de possíveis variáveis explicativas será realizada antes da construção da regressão linear, considerando também os resultados do baseline.
 
+### Avaliação do baseline por categoria
+
+**Configuração experimental**
+
+- Separação temporal: treino de 01/01/2019 a 31/03/2020; teste de 01/04/2020 a 21/06/2020.
+- Foram utilizadas somente transações legítimas (`is_fraud == 0`) em ambos os conjuntos.
+- Treino: 1.091.350 transações.
+- Teste: 197.819 transações.
+- As medianas por categoria foram calculadas exclusivamente no conjunto de treino.
+
+**Resultados gerais**
+
+- MAE geral: 43,54.
+- O MAE geral corresponde à média dos erros absolutos de todas as transações, sendo ponderado implicitamente pela quantidade de registros de cada categoria.
+- O MAE ponderado calculado a partir dos resultados por categoria também foi 43,54.
+
+**Perspectiva 1 — Erro absoluto**
+
+- As categorias multimodais apresentaram os maiores MAEs.
+- `gas_transport` apresentou o menor MAE absoluto.
+- `grocery_pos` apresentou MAE de 36,37.
+
+**Perspectiva 2 — Erro relativo à mediana**
+
+- Foi calculada a razão entre o MAE de cada categoria e sua mediana de `amt` no treino.
+- As categorias multimodais continuaram apresentando os maiores erros relativos.
+- `grocery_pos`, que apresentava MAE absoluto próximo da média geral, passou a ocupar a terceira menor posição em MAE relativo.
+- `gas_transport` continuou apresentando o menor erro relativo.
+
+**Limitação da segunda perspectiva**
+
+- A divisão do MAE pela mediana pode favorecer categorias com medianas maiores e inflar a razão em categorias com medianas pequenas.
+- Como as categorias multimodais apresentam medianas relativamente baixas, seus erros relativos devem ser interpretados com cautela.
+
+**Perspectiva 3 — Erro em relação à dispersão dos valores**
+
+- Foi calculada a razão entre o MAE do baseline e o desvio absoluto médio dos valores de `amt` em torno da mediana de cada categoria no conjunto de teste.
+- A razão apresentou valores próximos de 1 em todas as categorias.
+
+**Interpretação e limitação**
+
+- A mediana é o valor constante que minimiza o erro absoluto médio de um conjunto de observações.
+- Portanto, ao comparar o MAE do baseline, baseado na mediana do treino, com o desvio absoluto médio em torno da mediana do teste, estamos comparando o erro de uma previsão constante com o menor erro possível para uma previsão constante no próprio conjunto de teste.
+- Se as medianas de treino e teste forem próximas, é esperado que essas medidas também apresentem valores semelhantes.
+- Assim, a razão próxima de 1 sugere que a mediana do treino está próxima do ótimo para uma previsão constante no teste, mas não permite distinguir adequadamente o desempenho entre categorias multimodais e unimodais.
+- Essa comparação é exclusivamente descritiva e não representa uma métrica independente de desempenho ou uma comparação com outro modelo preditivo.
+
+**Interpretação geral do baseline**
+
+- As categorias multimodais apresentaram os maiores erros absolutos e permaneceram entre as categorias com maiores erros relativos à mediana do treino.
+- A comparação com a dispersão em torno da mediana do teste não acrescentou evidências suficientes para diferenciar o comportamento das categorias.
+- Os resultados reforçam a hipótese de que uma única mediana pode não representar adequadamente diferentes concentrações de valores dentro de uma mesma categoria.
+
+**Próxima investigação**
+
+- Investigar se outras variáveis conseguem explicar as diferentes concentrações de valores dentro das categorias multimodais.
+- A avaliação do erro em `log(amt)` será realizada posteriormente, durante a comparação do baseline com os modelos de regressão, permitindo analisar também o comportamento dos erros em uma escala multiplicativa.
+
+**Hipótese**
+
+- Outras variáveis podem ajudar a distinguir essas concentrações e reduzir os erros de previsão.
+
 ## Plano de desenvolvimento
 
 1. Construir um modelo baseline utilizando a mediana de `amt` por categoria.
