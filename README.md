@@ -150,6 +150,67 @@ Essa hipótese ainda não foi comprovada. A investigação de possíveis variáv
 
 - Outras variáveis podem ajudar a distinguir essas concentrações e reduzir os erros de previsão.
 
+### Investigação: resíduos por hora
+
+**Metodologia**
+
+- Utilizamos uma divisão temporal interna: janeiro a dezembro de 2019 para calcular as medianas e janeiro a março de 2020 para validação.
+- Calculamos os resíduos como amt - amt_pred.
+- Investigamos as cinco categorias multimodais.
+- Agrupamos os resíduos por categoria e hora, utilizando a mediana e registrando a quantidade de observações.
+
+**Observações**
+
+- `misc_net`: resíduos próximos de zero durante a madrugada e manhã, com oscilações positivas expressivas em determinados horários posteriores.
+- `misc_pos`: mudança bastante evidente de resíduos positivos para negativos a partir das 12h.
+- `shopping_net`: algumas oscilações, mas sem mudanças tão abruptas.
+- `shopping_pos`: medianas próximas de zero durante todo o período.
+- `travel: medianas` próximas de zero nos horários observados (12h–23h). Não existem observações entre 0h e 11h.
+
+**Interpretações**
+
+- `hour` parece conter informação potencialmente útil para explicar os valores de `misc_net` e `misc_pos`.
+- Sua contribuição pode variar conforme a categoria.
+- As medianas próximas de zero em `shopping_pos` e `travel` indicam ausência de viés direcional expressivo por horário, mas não necessariamente erros individuais pequenos.
+
+**Hipóteses e limitações**
+
+- As oscilações podem indicar padrões temporais ainda não capturados pelo baseline.
+- Mudanças entre janeiro, fevereiro e março podem estar influenciando os resultados.
+- Os padrões ainda precisam ser testados em dados não utilizados na investigação.
+- A ausência de horários em `travel` limita nossas conclusões sobre essa categoria.
+
+### Investigação: resíduos por dia da semana (`day_of_week`)
+
+**Metodologia**
+
+- Utilizamos a mesma divisão temporal interna: 2019 para calcular as medianas do baseline e janeiro a março de 2020 para validação.
+- Agrupamos os resíduos por categoria e dia da semana, utilizando a mediana e registrando a quantidade de observações.
+- Para verificar a consistência dos padrões observados, repetimos a análise separadamente para janeiro, fevereiro e março.
+- Mantivemos o foco nas cinco categorias multimodais.
+
+**Observações**
+
+- `misc_net`: não apresentou um padrão semanal consistente. As medianas mudaram de direção entre os meses, com predominância de resíduos negativos em fevereiro e positivos em março.
+- `misc_pos`: apresentou as diferenças mais expressivas. Quarta-feira teve resíduos positivos nos três meses, enquanto sexta-feira apresentou resíduos negativos nos três meses.
+- `shopping_net`: medianas próximas de zero, sem padrões semanais expressivos.
+- `shopping_pos`: medianas próximas de zero, com pequenas oscilações entre os meses.
+- `travel`: medianas próximas de zero, embora algumas oscilações tenham sido observadas. Possui contagens menores em comparação com as demais categorias.
+
+**Interpretações**
+
+- `day_of_week` apresenta informação potencialmente útil para explicar parte dos resíduos de `misc_pos`.
+- Nas demais categorias, não encontramos evidências tão expressivas de um padrão semanal consistente.
+- A contribuição de `day_of_week` pode depender da categoria, sugerindo uma possível interação entre essas variáveis.
+
+**Hipóteses e limitações**
+
+- O comportamento observado em `misc_pos` pode indicar diferenças sistemáticas entre determinados dias da semana.
+- As mudanças entre os meses, especialmente em `misc_net`, podem indicar influência de variações temporais não capturadas pelo baseline.
+- Os padrões identificados ainda precisam ser testados em modelos preditivos para verificar se realmente contribuem para melhorar as previsões.
+- As medianas dos resíduos não representam a magnitude dos erros individuais, portanto valores próximos de zero não garantem erros pequenos.
+
+
 ## Plano de desenvolvimento
 
 1. Construir um modelo baseline utilizando a mediana de `amt` por categoria.
