@@ -210,6 +210,40 @@ Essa hipótese ainda não foi comprovada. A investigação de possíveis variáv
 - Os padrões identificados ainda precisam ser testados em modelos preditivos para verificar se realmente contribuem para melhorar as previsões.
 - As medianas dos resíduos não representam a magnitude dos erros individuais, portanto valores próximos de zero não garantem erros pequenos.
 
+### Investigação: resíduos por idade (`age`)
+
+**Metodologia**
+
+- Calculamos a idade do titular no momento da transação, considerando mês e dia de nascimento.
+- Utilizamos a mesma divisão temporal interna: 2019 para calcular as medianas do baseline e janeiro a março de 2020 para validação.
+- Agrupamos os resíduos por categoria e idade, utilizando a mediana e registrando a quantidade de transações.
+- Para reduzir oscilações decorrentes de grupos com poucas observações, aplicamos *binning*, agrupando as idades em intervalos de dez anos.
+- Repetimos a análise separadamente para janeiro, fevereiro e março, verificando a consistência dos padrões observados.
+- Mantivemos o foco nas cinco categorias multimodais.
+
+**Observações**
+
+- `misc_net`: apresentou resíduos positivos nas faixas etárias mais jovens e predominantemente negativos a partir dos 50 anos. A transição foi observada nos três meses, embora algumas faixas apresentassem pequenas inversões.
+- `misc_pos`: apresentou o padrão mais consistente e expressivo. Os resíduos foram positivos até a faixa de 40–49 anos e negativos a partir dos 50 anos, com magnitudes relativamente estáveis entre os meses.
+- `shopping_pos`: apresentou resíduos fortemente positivos na faixa de 10–19 anos nos três meses. Nas faixas de 20–49 anos, as medianas ficaram próximas de zero, enquanto a partir dos 50 anos predominaram resíduos negativos.
+- `shopping_net`: apresentou uma transição semelhante à de `misc_net` e `misc_pos`, mas com resíduos de menor magnitude.
+- `travel`: apresentou oscilações entre resíduos positivos e negativos. Embora exista uma tendência de transição por volta dos 50 anos, ela é menos consistente e algumas faixas possuem contagens menores.
+
+**Interpretações**
+
+- `age` apresenta informação potencialmente útil para explicar parte dos resíduos de quatro das cinco categorias investigadas.
+- A mudança de direção dos resíduos ocorre aproximadamente na transição entre as faixas de 40–49 e 50–59 anos em `misc_net`, `misc_pos`, `shopping_pos` e `shopping_net`.
+- A magnitude dessa associação varia conforme a categoria. `misc_net` e `misc_pos` apresentam diferenças mais expressivas, enquanto `shopping_net` apresenta diferenças menores.
+- Os resultados sugerem uma possível interação entre `age` e `category`, pois a relação entre idade e resíduos não apresenta a mesma magnitude em todas as categorias.
+
+**Hipóteses e limitações**
+
+- `age` pode contribuir para melhorar as previsões, especialmente quando combinada com `category`. Essa hipótese ainda precisa ser testada em modelos preditivos.
+- As medianas dos resíduos representam o viés direcional dos erros, não sua magnitude individual. Valores próximos de zero não garantem erros pequenos.
+- As contagens representam transações, não titulares únicos. Um mesmo titular pode aparecer diversas vezes.
+- Faixas com menos observações podem apresentar medianas menos estáveis.
+- O dataset utilizado é sintético. Portanto, os padrões identificados descrevem este conjunto de dados e não devem ser interpretados automaticamente como comportamentos de consumidores reais.
+- As associações observadas não demonstram causalidade nem garantem generalização para outros conjuntos de dados.
 
 ## Plano de desenvolvimento
 
