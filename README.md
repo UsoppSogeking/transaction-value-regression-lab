@@ -245,15 +245,102 @@ Essa hipótese ainda não foi comprovada. A investigação de possíveis variáv
 - O dataset utilizado é sintético. Portanto, os padrões identificados descrevem este conjunto de dados e não devem ser interpretados automaticamente como comportamentos de consumidores reais.
 - As associações observadas não demonstram causalidade nem garantem generalização para outros conjuntos de dados.
 
+### Avaliação de baselines condicionais
+
+Após investigar os padrões dos resíduos por hora, dia da semana e idade, foram construídos novos baselines para verificar se essas variáveis acrescentam informação preditiva ao baseline original.
+
+**Metodologia**
+
+- Utilizamos uma divisão temporal interna, mantendo 2019 para calcular as medianas e janeiro a março de 2020 para validação.
+- O baseline original utiliza a mediana de `amt` por categoria.
+- O baseline condicional por idade utiliza a combinação `category × age_50_plus`, sendo `age_50_plus = age >= 50`.
+- O baseline condicional por horário utiliza `category × afternoon`, sendo `afternoon = hour >= 12`.
+- O baseline combinado utiliza `category × age_50_plus × afternoon`.
+- Todas as medianas foram calculadas exclusivamente no conjunto de treinamento interno.
+- Quando uma combinação não estava disponível, foi utilizada a mediana original da categoria como fallback.
+- A comparação foi realizada utilizando MAE, tanto globalmente quanto por categoria.
+
+**Resultados gerais**
+
+| Baseline | MAE |
+|---|---:|
+| Original | 43,258 |
+| Condicional por idade | 42,775 |
+| Condicional por horário | 42,997 |
+| Condicional combinado | 41,402 |
+
+- O baseline condicional por idade reduziu o MAE em aproximadamente 0,48 em relação ao original, uma melhoria de 1,12%.
+- O baseline condicional por horário reduziu o MAE em aproximadamente 0,26, uma melhoria de 0,60%.
+- O baseline combinado apresentou a maior redução: aproximadamente 1,86, equivalente a 4,29%.
+
+**Comparação por categoria**
+
+| Categoria | MAE original | MAE idade | MAE horário | MAE combinado | Redução |
+|---|---:|---:|---:|---:|---:|
+| shopping_net | 65,316 | 65,292 | 65,253 | 58,108 | 7,207 |
+| shopping_pos | 72,159 | 72,112 | 72,159 | 65,206 | 6,953 |
+| misc_pos | 57,013 | 55,603 | 56,009 | 53,133 | 3,880 |
+| entertainment | 43,451 | 41,299 | 42,265 | 41,149 | 2,302 |
+| food_dining | 34,866 | 34,269 | 33,961 | 33,856 | 1,010 |
+| grocery_pos | 36,891 | 36,243 | 36,461 | 35,892 | 0,998 |
+| grocery_net | 17,195 | 16,442 | 17,195 | 16,442 | 0,753 |
+| health_fitness | 36,150 | 35,489 | 36,150 | 35,489 | 0,661 |
+| home | 35,786 | 35,374 | 35,786 | 35,374 | 0,412 |
+| misc_net | 66,978 | 66,724 | 66,909 | 66,737 | 0,241 |
+| kids_pets | 33,764 | 33,723 | 33,764 | 33,723 | 0,041 |
+| travel | 96,472 | 96,438 | 96,472 | 96,438 | 0,033 |
+| personal_care | 34,912 | 34,901 | 34,912 | 34,901 | 0,010 |
+| gas_transport | 12,315 | 12,307 | 12,315 | 12,307 | 0,009 |
+
+*Redução = MAE original - MAE combinado.*
+
+**Interpretações**
+
+- O baseline combinado apresentou a melhor performance global entre os quatro experimentos.
+- As maiores melhorias ocorreram em `shopping_net`, `shopping_pos` e `misc_pos`, três das cinco categorias classificadas como multimodais durante a EDA.
+- `entertainment`, uma categoria unimodal, também apresentou uma melhoria relevante.
+- `misc_net` e `travel` apresentaram ganhos pequenos, apesar de terem demonstrado padrões nos resíduos durante as investigações exploratórias.
+- Os resultados indicam que idade e horário podem fornecer informações complementares quando utilizadas conjuntamente.
+- A contribuição dessas variáveis varia conforme a categoria, sugerindo que suas relações com `amt` não são uniformes entre os diferentes grupos.
+
+**Limitações e ressalvas**
+
+- As melhorias foram observadas na validação interna de janeiro a março de 2020 e ainda precisam ser verificadas no teste temporal original.
+- A combinação de variáveis aumenta a quantidade de grupos e pode produzir medianas menos estáveis quando há poucas observações. Neste experimento, a menor combinação no treinamento apresentou 345 transações.
+- O fallback para a mediana original da categoria permite lidar com combinações ausentes.
+- A melhoria do baseline combinado não demonstra, isoladamente, uma interação estatística formal nem uma relação causal entre idade, horário e valor da transação.
+- A idade é uma característica do titular e pode funcionar parcialmente como proxy de identidade. Como cartões podem aparecer em diferentes períodos, os resultados não demonstram necessariamente generalização para novos clientes.
+- O conjunto de dados é sintético, portanto os padrões observados não devem ser interpretados automaticamente como comportamentos de consumidores reais.
+- A seleção das variáveis e a avaliação final deverão preservar o teste original, evitando utilizá-lo durante os experimentos de desenvolvimento.
+
+q- **Incerteza da melhoria:** foi utilizada uma abordagem de bootstrap pareado para avaliar a diferença de erro absoluto entre o baseline original e o combinado. O ganho médio observado foi de aproximadamente R$ 1,86.
+- No bootstrap por transação (2.000 repetições), o intervalo de confiança de 95% foi de **R$ 1,7902 a R$ 1,9235**.
+- No bootstrap agrupado por cartão (`cc_num`, também com 2.000 repetições), o intervalo foi de **R$ 1,5355 a R$ 2,2090**.
+- O intervalo agrupado foi mais amplo, indicando maior incerteza quando a dependência entre transações do mesmo cartão é considerada. Ambos permaneceram inteiramente acima de zero, sugerindo uma melhoria consistente na validação interna.
+- Esses intervalos avaliam a incerteza da comparação na amostra de validação, condicionada aos baselines já construídos. Não representam uma garantia de desempenho futuro nem incorporam toda a incerteza do treinamento e da seleção de variáveis.
+
+- **Seleção de variáveis e limiares:** os limiares `age >= 50` e `hour >= 12` foram escolhidos após a investigação exploratória dos resíduos na própria validação interna. Portanto, a melhoria observada pode apresentar algum otimismo decorrente dessa seleção. A avaliação no teste temporal original será necessária para verificar se os ganhos se mantêm em dados não utilizados durante o desenvolvimento.
+
+**Conclusão e próxima etapa**
+
+O baseline condicional combinado apresentou uma melhoria de aproximadamente 4,29% em relação ao baseline original na validação interna.
+
+Os resultados sugerem que a combinação de idade e horário pode representar melhor algumas diferenças de comportamento dentro das categorias, especialmente nas multimodais.
+
+O baseline combinado será mantido como referência para a próxima etapa: implementação da regressão linear e comparação de seu desempenho com os baselines estabelecidos.
+
+
+
 ## Plano de desenvolvimento
 
-1. Construir um modelo baseline utilizando a mediana de `amt` por categoria.
-2. Investigar possíveis variáveis explicativas para os diferentes padrões de distribuição encontrados nas categorias multimodais.
-3. Implementar regressão linear.
-4. Avaliar os modelos utilizando MAE, MSE, RMSE e R².
-5. Investigar resíduos e erros, inclusive por segmentos.
-6. Aplicar Feature Engineering experimentalmente, comparando os resultados.
-7. Investigar os erros e limitações dos modelos antes de considerar abordagens mais complexas.
+1. ~~Construir um baseline utilizando a mediana de `amt` por categoria.~~ **Concluído.**
+2. ~~Investigar possíveis variáveis explicativas para os diferentes padrões de distribuição encontrados nas categorias multimodais, analisando os resíduos por hora, dia da semana e idade.~~ **Concluído.**
+3. ~~Construir e comparar baselines condicionais utilizando idade e horário, individualmente e em conjunto.~~ **Concluído na validação interna.**
+4. Implementar regressão linear, avaliando diferentes representações das variáveis e possíveis interações.
+5. Avaliar o desempenho da regressão utilizando MAE, MSE, RMSE e R², comparando os resultados com os baselines estabelecidos.
+6. Investigar os resíduos e erros do modelo, identificando padrões que ainda não foram capturados.
+7. Aplicar Feature Engineering experimentalmente, avaliando se novas variáveis e transformações acrescentam informação preditiva.
+8. Avaliar as limitações dos modelos e verificar a capacidade de generalização antes de considerar abordagens mais complexas.
 
 ## Escopo e decisões metodológicas
 
